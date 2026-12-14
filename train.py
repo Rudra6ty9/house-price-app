@@ -3,7 +3,7 @@ import os
 
 import joblib
 from sklearn.datasets import fetch_california_housing
-from sklearn.ensemble import RandomForestRegressor
+from sklearn.ensemble import GradientBoostingRegressor
 from sklearn.metrics import mean_absolute_error, r2_score
 from sklearn.model_selection import train_test_split
 
@@ -19,8 +19,8 @@ def main() -> None:
     )
 
     # Kept small so the image builds quickly and fits in Render's free-tier RAM.
-    model = RandomForestRegressor(
-        n_estimators=50, max_depth=12, n_jobs=-1, random_state=42
+    model = GradientBoostingRegressor(
+        n_estimators=300, max_depth=5, learning_rate=0.1, random_state=42
     )
     model.fit(X_train, y_train)
 
