@@ -1,0 +1,33 @@
+FROM python:3.11-slim
+
+# Faster, cleaner Python in containers
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    MODEL_PATH=/app/model/model.joblib \
+    PORT=8000
+
+WORKDIR /app
+
+# Install dependencies first so this layer is cached between code changes
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+
+# Train the model at build time so it is baked into the image
+COPY train.py .
+RUN python train.py
+
+COPY app/ ./app/
+
+# Security hardening: run as an unprivileged, non-root user
+RUN useradd --create-home --uid 1000 appuser && chown -R appuser:appuser /app
+USER appuser
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD python -c "import os,urllib.request as u; u.urlopen('http://127.0.0.1:' + os.environ.get('PORT','8000') + '/health', timeout=3)" || exit 1
+
+# Shell form so $PORT (set by Render) is expanded
+CMD uvicorn app.main:app --host 0.0.0.0 --port ${PORT}
