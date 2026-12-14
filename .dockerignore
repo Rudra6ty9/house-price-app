@@ -1,0 +1,16 @@
+.git
+.github
+.devcontainer
+.vscode
+__pycache__/
+*.pyc
+.venv/
+venv/
+env/
+model/
+*.joblib
+.env
+docker-compose.yml
+Dockerfile
+.dockerignore
+README.md
