@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>House Price Estimator</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f4f6fb; margin: 0; padding: 24px 16px; color: #1c2333; }
+    .card { max-width: 520px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 2px 12px rgba(0,0,0,.08); }
+    h1 { font-size: 1.4rem; margin: 0 0 4px; }
+    p.sub { margin: 0 0 20px; color: #5a6478; font-size: .9rem; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    label { font-size: .8rem; color: #5a6478; display: block; margin-bottom: 4px; }
+    input { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #cfd5e2; border-radius: 6px; font-size: .95rem; }
+    button { margin-top: 20px; width: 100%; padding: 12px; border: 0; border-radius: 8px; background: #2754c5; color: #fff; font-size: 1rem; cursor: pointer; }
+    button:hover { background: #1f45a3; }
+    #result { margin-top: 20px; font-size: 1.1rem; text-align: center; min-height: 1.5em; }
+    .err { color: #b3261e; font-size: .9rem; }
+    @media (max-width: 420px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>California House Price Estimator</h1>
+    <p class="sub">Defaults are a census block in Berkeley, CA.</p>
+    <form id="f">
+      <div class="grid">
+        <div><label for="med_inc">Median income (x $10k)</label><input id="med_inc" type="number" step="any" value="8.3252"></div>
+        <div><label for="house_age">House age (years)</label><input id="house_age" type="number" step="any" value="41"></div>
+        <div><label for="ave_rooms">Avg rooms</label><input id="ave_rooms" type="number" step="any" value="6.984"></div>
+        <div><label for="ave_bedrms">Avg bedrooms</label><input id="ave_bedrms" type="number" step="any" value="1.024"></div>
+        <div><label for="population">Population</label><input id="population" type="number" step="any" value="322"></div>
+        <div><label for="ave_occup">Avg occupancy</label><input id="ave_occup" type="number" step="any" value="2.556"></div>
+        <div><label for="latitude">Latitude</label><input id="latitude" type="number" step="any" value="37.88"></div>
+        <div><label for="longitude">Longitude</label><input id="longitude" type="number" step="any" value="-122.23"></div>
+      </div>
+      <button type="submit">Estimate Value</button>
+    </form>
+    <div id="result"></div>
+  </div>
+  <script>
+    const fields = ["med_inc","house_age","ave_rooms","ave_bedrms","population","ave_occup","latitude","longitude"];
+    document.getElementById("f").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const out = document.getElementById("result");
+      out.textContent = "Estimating…";
+      const body = {};
+      fields.forEach(k => body[k] = parseFloat(document.getElementById(k).value));
+      try {
+        const res = await fetch("predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          const msg = Array.isArray(data.detail)
+            ? data.detail.map(d => `${d.loc.at(-1)}: ${d.msg}`).join("; ")
+            : data.detail;
+          out.innerHTML = `<span class="err">Error ${res.status}: ${msg}</span>`;
+          return;
+        }
+        out.innerHTML = `Estimated value: <strong>$${data.predicted_price.toLocaleString(undefined, {maximumFractionDigits: 0})}</strong><br><small>${data.model_name}</small>`;
+      } catch (err) {
+        out.innerHTML = `<span class="err">${err}</span>`;
+      }
+    });
+  </script>
+</body>
+</html>
